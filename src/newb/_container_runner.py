@@ -20,6 +20,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import scitex_logging
+
 from ._hardening import HardeningOptions, apptainer_hardening_argv, hardening_argv
 from ._stage import stage_project
 
@@ -223,10 +225,9 @@ class _BaseContainerRunner:
         if verbosity >= 1:
             argv = self._with_env(argv, "NEWB_VERBOSE", str(verbosity))
         if verbosity >= 3:
-            print(
+            scitex_logging.getPlainConsole(__name__).emit(
                 f"newb: container argv: {' '.join(argv)}",
-                file=_sys.stderr,
-                flush=True,
+                stream=_sys.stderr,
             )
         payload = _json.dumps({"prompts": list(prompts)})
         # -vv+ inherits stderr so the container's progress lines land
