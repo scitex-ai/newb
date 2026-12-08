@@ -16,7 +16,6 @@ jobs:
     uses: scitex-ai/.github/.github/workflows/pytest-matrix.yml@main
     with:
       runs_on: '["ubuntu-latest"]'
-      full_python_versions: '["3.10","3.12","3.13"]'
       pre_test_command: echo 'NEWB_SKIP_E2E=1' >> "$GITHUB_ENV"
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
