@@ -23,13 +23,14 @@ that don't match are silently ignored (forward-compat).
 
 from __future__ import annotations
 
-import logging
 import os
 import re
 from pathlib import Path
 from typing import Dict, List
 
-logger = logging.getLogger(__name__)
+import scitex_logging
+
+logger = scitex_logging.getLogger(__name__)
 
 _ENV_VAR = "NEWB_ENV_SRC"
 
