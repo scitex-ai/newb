@@ -33,7 +33,7 @@
 verifier for the ecosystem. Every `scitex-*` package's docs can be
 re-run through `newb` in CI to catch doc drift before users do.
 
-> Four Freedoms for Research
+> Four Freedoms for Scientific Research
 >
 > 0. The freedom to **run** your research anywhere — your machine, your terms.
 > 1. The freedom to **study** how every step works — from raw data to final manuscript.
