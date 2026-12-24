@@ -12,7 +12,10 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from fastmcp import FastMCP
+try:
+    from fastmcp import FastMCP
+except ImportError as exc:
+    raise ImportError("The newb MCP server requires newb[mcp].") from exc
 
 from .question_templates import DEFAULT_TEMPLATE, TEMPLATES
 
