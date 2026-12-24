@@ -5,6 +5,7 @@ after upgrading scitex-dev to refresh any pin in [dev].
 """
 
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -20,4 +21,4 @@ def test_audit_all_clean():
 
     # Act
     # Assert
-    audit_all_for_package('newb')
+    audit_all_for_package("newb", path=Path(__file__).resolve().parents[2])
