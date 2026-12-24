@@ -4,6 +4,15 @@ All notable changes to newb. Format loosely follows [Keep a Changelog](https://k
 versions follow [SemVer](https://semver.org/) with the pre-1.0 caveat
 that minor bumps may break.
 
+## [Unreleased]
+
+### Fixed
+
+- Running the tests no longer writes a `.pth` file into the site-packages of the
+  environment. That file stayed there afterwards, and every start of Python printed
+  an error where `coverage` was not installed. Child processes are now measured by
+  coverage's own setting in `pyproject.toml`.
+
 ## [0.26.6] — 2026-05-08
 
 ### Changed
