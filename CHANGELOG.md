@@ -6,8 +6,42 @@ that minor bumps may break.
 
 ## [Unreleased]
 
+## [0.27.0] — not released yet
+
+Minor version: one command-line option is removed and one required dependency is new.
+
+### Added
+
+- `[docs]` extra (`sphinx`, `sphinx-rtd-theme`, `myst-parser`, `sphinx-click`) and the
+  Sphinx sources under `docs/sphinx/`. The command-line reference is rendered from the
+  Click group itself.
+- The built HTML documentation is part of the wheel (`newb/_sphinx_html/`, about 11 MB
+  unpacked), next to the skill pages (`newb/_skills/`).
+- Entry point `scitex_dev.skills` (`newb = "newb"`), so that scitex-dev finds the skill
+  pages of an installed newb.
+- Project URL `Documentation` (https://newb.readthedocs.io) and `.readthedocs.yaml`.
+
+### Changed
+
+- **New required dependency: `scitex-logging>=0.3.0`.** The container runner showed the
+  container command line with `print()`, and the env-file loader used the standard
+  `logging` module; both now log through scitex-logging.
+- The `[dev]` extra asks for `pytest-cov>=7.0.0` and `coverage[toml]>=7.13.0` (was
+  `pytest-cov>=4.0`, `coverage>=7.0`).
+
+### Removed
+
+- `newb install-shell-completion --rc-path`. Passing it exits 1 with an explanation and
+  writes nothing (see the entry under Fixed).
+
 ### Fixed
 
+- The default container image exists again. newb asked for an image with its own
+  version as the tag, and no such image was published for 0.26.7 (see there). The
+  tag is now fixed in `RUNNER_IMAGE_VERSION` (0.26.6), the last version whose
+  `containers/` files changed; a test fails when those files change without it.
+- Importing `newb._server` without the `[mcp]` extra fails with "The newb MCP server
+  requires newb[mcp]." instead of a bare import error for `fastmcp`.
 - `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` alone is enough to run newb. The CI workflow
   that newb installs asks for exactly one of the two secrets, but newb stopped with
   "needs $NEWB_ANTHROPIC_API_KEY set" when only this one was there.
@@ -29,6 +63,61 @@ that minor bumps may break.
   to write into a git work tree. A leftover rc line from an older install is reported,
   never edited. `--rc-path` is removed (hidden; passing it exits 1 with an explanation
   and writes nothing).
+
+### Internal
+
+- CI is the organization's reusable workflow (`ci.yml`: tests, import check, quality
+  audit, Sphinx build). The repository's own test, import, docs and CLA workflows are
+  removed, and so is the workflow that ran newb on newb.
+- The checks can run on other machines than the release: the organization's variable
+  `CI_CHECKS_RUNS_ON` is read before `CI_RUNS_ON`.
+- The release workflow tests, builds and publishes inside the prebuilt CI image and
+  publishes to PyPI by trusted publishing (OIDC) without the Docker action.
+- Pull requests into `develop` are merged when their checks are green, by the
+  organization's workflow.
+- Tests: the audit test checks the checkout under test, not a guessed one; an import
+  gate for `scitex_logging` is added.
+
+## [0.26.7] — 2026-05-25
+
+### Known problems
+
+- **No container image exists for this version.**
+  `ghcr.io/ywatanabe1989/newb-runner:0.26.7` was never published (the registry answers
+  404; the tag `0.26.6` exists). The workflow that built and pushed the image on every
+  version tag (`publish-image.yml`) was removed in this version together with the other
+  workflows, and no other job builds the image. The default runtime `docker`, and
+  `podman` and `apptainer`, therefore cannot pull their default image. The files the
+  image is built from (`containers/`) are the same as in 0.26.6, so
+  `NEWB_DOCKER_IMAGE=ghcr.io/ywatanabe1989/newb-runner:0.26.6` names an image built
+  from the same files. This combination has not been tried.
+
+### Added
+
+- `newb install` writes a workflow that accepts either secret,
+  `NEWB_ANTHROPIC_API_KEY` or `NEWB_CLAUDE_CODE_CREDENTIALS_JSON`, and can set either
+  one. The command line finds OAuth
+  credentials in `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` or `~/.claude/.credentials.json`
+  and falls back to `NEWB_ANTHROPIC_API_KEY`. Before, the written workflow failed for
+  users who had only OAuth credentials.
+
+### Changed
+
+- README: `uv pip install <pkg>[all]` is the recommended way to install.
+- The `[dev]` extra also installs `coverage>=7.0`, and `scitex-dev` with its
+  `[cli-audit]` extra.
+
+### Internal
+
+- Tests use injected fakes instead of `monkeypatch` and mocks, mark arrange, act and
+  assert, and have one assertion each.
+- Coverage of child processes: `tests/conftest.py` wrote a `.pth` file into
+  site-packages (removed again in 0.27.0). `codecov.yml` is added.
+- The workflows are replaced by the standard set of the SciTeX packages, and the release
+  workflow also creates the GitHub Release. This step removed `publish-image.yml` (see
+  Known problems).
+- The workflow that ran newb on newb reads the secret
+  `NEWB_CLAUDE_CODE_CREDENTIALS_JSON`.
 
 ## [0.26.6] — 2026-05-08
 

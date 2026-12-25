@@ -53,7 +53,7 @@ sequenceDiagram
 
     CI->>N: newb ./src/mypkg/_skills/mypkg --json
     N->>N: stage project (respect .gitignore)
-    N->>D: run ghcr.io/.../newb-runner:&lt;version&gt;
+    N->>D: run ghcr.io/.../newb-runner:0.26.6
     D->>A: prompt 1: "what is this package for?"
     A-->>D: ONE-sentence answer
     D->>A: prompt 2: "list problems solved"
@@ -92,7 +92,7 @@ host
  │   ├── cli_tool.py                        ← --help / smoke / common errors
  │   └── _injection_check.py                ← randomized variants (load-bearing)
  ├── _container_runner.py                   ← Docker / Podman / Apptainer
- │   • image: ghcr.io/ywatanabe1989/newb-runner:<__version__>
+ │   • image: ghcr.io/ywatanabe1989/newb-runner:0.26.6
  │   • run_batch(): ONE container, N prompts (filesystem shared,
  │     conversation context isolated per prompt)
  ├── _hardening.py                          ← cap-drop, no-new-privileges,
@@ -137,7 +137,7 @@ transport, message structuring, tool execution.
 <summary><strong>Detailed architecture diagram</strong> — staging, SDK options, batched-prompt envelope</summary>
 
 ```
-HOST                                                       CONTAINER (ghcr.io/ywatanabe1989/newb-runner:<v>)
+HOST                                                       CONTAINER (ghcr.io/ywatanabe1989/newb-runner:0.26.6)
 ┌──────────────────────────────────┐                       ┌──────────────────────────────────────────────┐
 │  Your project root               │                       │  /work/project   (rw bind-mount)             │
 │  (auto-detected — dir with       │                       │    ├── README.md, src/, tests/, examples/    │

@@ -142,6 +142,6 @@ def test_docker_image_path_matches_host_mount(newb_repo: Path):
     # Assert
     assert "working directory does not exist" not in combined, (
         "host/container path mismatch — likely a stale local image. "
-        "Run `docker pull ghcr.io/ywatanabe1989/newb-runner:<this-newb-version>` "
+        "Run `docker pull ghcr.io/ywatanabe1989/newb-runner:<RUNNER_IMAGE_VERSION>` "
         "and retry."
     )
