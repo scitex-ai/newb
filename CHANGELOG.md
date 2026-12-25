@@ -10,14 +10,6 @@ that minor bumps may break.
 
 Minor version: one command-line option is removed and one required dependency is new.
 
-### Known problems
-
-- The default container image is `ghcr.io/ywatanabe1989/newb-runner:<version of newb>`.
-  The workflow that built and pushed this image was removed in 0.26.7 (see there),
-  and nothing replaces it yet. Until an image with the tag of this version is
-  published, `--runtime docker` (the default), `podman` and `apptainer` need
-  `NEWB_DOCKER_IMAGE` set to an image that exists.
-
 ### Added
 
 - `[docs]` extra (`sphinx`, `sphinx-rtd-theme`, `myst-parser`, `sphinx-click`) and the
@@ -44,6 +36,10 @@ Minor version: one command-line option is removed and one required dependency is
 
 ### Fixed
 
+- The default container image exists again. newb asked for an image with its own
+  version as the tag, and no such image was published for 0.26.7 (see there). The
+  tag is now fixed in `RUNNER_IMAGE_VERSION` (0.26.6), the last version whose
+  `containers/` files changed; a test fails when those files change without it.
 - Importing `newb._server` without the `[mcp]` extra fails with "The newb MCP server
   requires newb[mcp]." instead of a bare import error for `fastmcp`.
 - `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` alone is enough to run newb. The CI workflow

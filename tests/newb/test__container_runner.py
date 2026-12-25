@@ -66,13 +66,13 @@ def test_default_image_starts_with_canonical_ghcr_prefix(_default_image_tag):
     assert starts
 
 
-def test_default_image_ends_with_current_newb_version(_default_image_tag):
+def test_default_image_ends_with_the_runner_image_version(_default_image_tag):
     # Arrange
-    import newb
+    from newb._container_runner import RUNNER_IMAGE_VERSION
 
     img = _default_image_tag
     # Act
-    ends = img.endswith(f":{newb.__version__}")
+    ends = img.endswith(f":{RUNNER_IMAGE_VERSION}")
     # Assert
     assert ends
 
@@ -371,14 +371,14 @@ def test_env_var_creds_mounted_contents_are_env_var_body(_env_vs_host_precedence
     assert present
 
 
-def test_docker_argv_uses_versioned_image_by_default(docker_argv):
+def test_docker_argv_uses_the_pinned_image_by_default(docker_argv):
     # Arrange
-    import newb
+    from newb._container_runner import RUNNER_IMAGE_VERSION
 
     argv = docker_argv
     image_tag = argv[-1]
     # Act
-    suffix = image_tag.endswith(f":{newb.__version__}")
+    suffix = image_tag.endswith(f":{RUNNER_IMAGE_VERSION}")
     # Assert
     assert suffix, image_tag
 
@@ -812,3 +812,20 @@ def test_docker_argv_no_pip_cache_when_unset(docker_argv):
     present = any("/home/newb/.cache/pip" in a for a in argv)
     # Assert
     assert present is False, argv
+
+
+def test_container_sources_are_those_of_the_pinned_image():
+    # Arrange
+    import hashlib
+    from pathlib import Path
+
+    sources = Path(__file__).resolve().parents[2] / "containers"
+    # sha256 of the files that built the image RUNNER_IMAGE_VERSION names. When
+    # this fails: publish an image, raise RUNNER_IMAGE_VERSION, then update it.
+    built_from = "5e4e7adcf2c2269c2e95b2c6b1daa714c536f4a7e7b4bd396bda211110e3eaf8"
+    digest = hashlib.sha256()
+    # Act
+    for name in ("Dockerfile", "runner.py"):
+        digest.update((sources / name).read_bytes().replace(b"\r\n", b"\n"))
+    # Assert
+    assert digest.hexdigest() == built_from

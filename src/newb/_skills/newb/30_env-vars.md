@@ -36,7 +36,7 @@ export NEWB_CLAUDE_CODE_CREDENTIALS_JSON="$(cat ~/.claude/.credentials.json)"
 
 | Variable | Purpose | Default | Type |
 |---|---|---|---|
-| `NEWB_DOCKER_IMAGE` | Override the container image used by `--runtime docker / podman / apptainer`. | `ghcr.io/ywatanabe1989/newb-runner:<newb-version>` | str |
+| `NEWB_DOCKER_IMAGE` | Override the container image used by `--runtime docker / podman / apptainer`. | `ghcr.io/ywatanabe1989/newb-runner:0.26.6` | str |
 | `NEWB_MODEL` | Override the Claude model id passed to the SDK. The CLI's `--model` flag wins when both are set. | `claude-haiku-4-5` | str |
 | `NEWB_PIP_CACHE_DIR` | Host directory mounted into the container as the agent's `~/.cache/pip`. Local-dev escape hatch — leave unset for CI (cold install is the honest test). | unset | path |
 

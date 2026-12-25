@@ -6,7 +6,7 @@ horizon is the staged skills mount and nothing else. Real isolation,
 unlike the host-subprocess SdkRunner whose Read tool can theoretically
 walk the host filesystem.
 
-Image: ``ghcr.io/ywatanabe1989/newb-runner:<VERSION>`` (built from
+Image: ``ghcr.io/ywatanabe1989/newb-runner:<RUNNER_IMAGE_VERSION>`` (built from
 ``containers/Dockerfile`` in this repo). Override via env::
 
     NEWB_DOCKER_IMAGE=ghcr.io/me/my-fork:latest newb ./skills --runtime docker
@@ -26,21 +26,22 @@ from ._hardening import HardeningOptions, apptainer_hardening_argv, hardening_ar
 from ._stage import stage_project
 
 
-def _default_image() -> str:
-    """Pin the container image tag to *this* newb's version.
+# The newb version whose ``containers/`` files built the published image. Raise it
+# only after an image with the new tag is in the registry. A test fails when
+# ``containers/`` changes and this value does not.
+RUNNER_IMAGE_VERSION = "0.26.6"
 
-    Returns ``ghcr.io/ywatanabe1989/newb-runner:<newb-version>``. This
-    means a stale local ``:latest`` from an earlier newb install can
-    never silently mismatch the host code (e.g. host expects
-    /work/project but the cached image still has /work/skills).
+
+def _default_image() -> str:
+    """Return the published image that matches ``containers/`` of this newb.
+
+    The tag is fixed (never ``:latest``), so an old local image cannot
+    silently mismatch the host code. It is not the version of newb: a
+    release that leaves ``containers/`` unchanged uses the same image.
 
     Override with ``NEWB_DOCKER_IMAGE=...`` for forks / dev images.
     """
-    try:
-        from newb import __version__ as _v
-    except Exception:
-        _v = "latest"
-    return f"ghcr.io/ywatanabe1989/newb-runner:{_v}"
+    return f"ghcr.io/ywatanabe1989/newb-runner:{RUNNER_IMAGE_VERSION}"
 
 
 DEFAULT_TIMEOUT_S = 240
