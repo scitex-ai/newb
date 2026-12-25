@@ -11,7 +11,7 @@ newb owns its own env namespace (`NEWB_` prefix). It NEVER silently
 inherits an upstream `ANTHROPIC_API_KEY` from the user's shell — the
 host runtime actively masks it for the duration of the SDK call so
 the bundled CLI cleanly falls through to OAuth or fails. Container
-runtimes hard-fail without a NEWB_-prefixed key.
+runtimes hard-fail when neither of the two variables below is set.
 
 ## Auth (two vars, opt-in)
 

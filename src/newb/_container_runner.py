@@ -91,17 +91,21 @@ class _BaseContainerRunner:
         # ``hardening=HardeningOptions(...)`` to opt in to stricter caps,
         # or set ``NEWB_HARDEN_*`` env vars (read via from_env).
         self.hardening = hardening or HardeningOptions.from_env()
-        # ONE opt-in env var (NEWB_ prefix only — never silently picks
-        # up the upstream ANTHROPIC_API_KEY). The value is opaque from
+        # Opt-in through NEWB_-prefixed env vars only (never silently picks
+        # up the upstream ANTHROPIC_API_KEY, nor a host login file on its
+        # own). One of the two is enough: NEWB_ANTHROPIC_API_KEY or
+        # NEWB_CLAUDE_CODE_CREDENTIALS_JSON. The key is opaque from
         # newb's POV: container's runner.py decides whether it's a
         # real API key (sk-ant-api*) or a Claude Code OAuth token
         # (sk-ant-oat*) by prefix.
-        api_key = os.environ.get("NEWB_ANTHROPIC_API_KEY")
-        if not api_key:
+        api_key = os.environ.get("NEWB_ANTHROPIC_API_KEY", "")
+        env_creds = os.environ.get("NEWB_CLAUDE_CODE_CREDENTIALS_JSON", "").strip()
+        if not api_key and not env_creds:
             raise RuntimeError(
-                f"{type(self).__name__} needs $NEWB_ANTHROPIC_API_KEY set. "
+                f"{type(self).__name__} needs $NEWB_ANTHROPIC_API_KEY or "
+                "$NEWB_CLAUDE_CODE_CREDENTIALS_JSON set. "
                 "newb never reads the upstream ANTHROPIC_API_KEY env var — "
-                "set the NEWB_-prefixed var explicitly to opt in."
+                "set a NEWB_-prefixed var explicitly to opt in."
             )
         self._api_key = api_key
         self.scope = scope if scope in {"all", "docs"} else "all"
@@ -123,7 +127,6 @@ class _BaseContainerRunner:
         #      bind-mount the original file (local-dev path).
         #   3. Neither — env-var-only auth (works for sk-ant-api* keys).
         self._credentials_tempfile: Path | None = None
-        env_creds = os.environ.get("NEWB_CLAUDE_CODE_CREDENTIALS_JSON", "").strip()
         if env_creds:
             tmp = tempfile.NamedTemporaryFile(
                 "w", prefix="newb-creds-", suffix=".json", delete=False
