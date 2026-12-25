@@ -275,6 +275,49 @@ def test_env_var_creds_tempfile_unlinked_on_close(_env_creds_materialised):
     assert present is False
 
 
+@pytest.mark.parametrize("api_key", [None, ""])
+def test_env_var_creds_alone_are_enough(env_save_restore, fake_runtime, api_key):
+    """The CI workflow asks for exactly one of the two secrets; the other
+    one then arrives as an empty string."""
+    # Arrange
+    from newb._container_runner import DockerRunner
+
+    env_save_restore("NEWB_ANTHROPIC_API_KEY", api_key)
+    env_save_restore(
+        "NEWB_CLAUDE_CODE_CREDENTIALS_JSON",
+        '{"claudeAiOauth": {"accessToken": "from-env-var"}}',
+    )
+    # Act
+    r = DockerRunner(
+        skills_mount=fake_runtime, project_root=fake_runtime, which=_always_found
+    )
+    argv = r._build_argv()
+    r.close()
+    # Assert
+    assert any(a.endswith("/.claude/.credentials.json:ro") for a in argv)
+
+
+def test_host_creds_file_alone_is_not_an_opt_in(
+    env_save_restore, fake_runtime, tmp_path
+):
+    """A login file on the host is never used unless a NEWB_ variable opts in."""
+    # Arrange
+    from newb._container_runner import DockerRunner
+
+    host_creds = tmp_path / "home" / ".claude" / ".credentials.json"
+    host_creds.parent.mkdir(parents=True)
+    host_creds.write_text("{}")
+    env_save_restore("NEWB_ANTHROPIC_API_KEY", None)
+    env_save_restore("NEWB_CLAUDE_CODE_CREDENTIALS_JSON", None)
+    # Act
+    ctx = pytest.raises(RuntimeError, match=r"NEWB_CLAUDE_CODE_CREDENTIALS_JSON")
+    # Assert
+    with ctx:
+        DockerRunner(
+            skills_mount=fake_runtime, project_root=fake_runtime, which=_always_found
+        )
+
+
 # ---------------------------------------------------------------------------
 # Precedence — env-var wins over host file.
 # ---------------------------------------------------------------------------

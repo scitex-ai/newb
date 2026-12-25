@@ -8,6 +8,11 @@ that minor bumps may break.
 
 ### Fixed
 
+- `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` alone is enough to run newb. The CI workflow
+  that newb installs asks for exactly one of the two secrets, but newb stopped with
+  "needs $NEWB_ANTHROPIC_API_KEY set" when only this one was there.
+- Files whose names have non-ASCII characters, quotes or tabs are copied for the
+  agent. In git repositories they were left out without a message.
 - The release job runs on every runner. Before, it stopped on all runners outside the
   university cluster, because it made its scratch folder under `/data/gpfs`. It now
   uses the folder of the job and checks the image against its known digest.
