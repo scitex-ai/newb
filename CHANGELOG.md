@@ -98,7 +98,7 @@ Minor version: one command-line option is removed and one required dependency is
 
 - `newb install` writes a workflow that accepts either secret,
   `NEWB_ANTHROPIC_API_KEY` or `NEWB_CLAUDE_CODE_CREDENTIALS_JSON`, and can set either
-  one (`set_secret` and `install` take a `name`). The command line finds OAuth
+  one. The command line finds OAuth
   credentials in `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` or `~/.claude/.credentials.json`
   and falls back to `NEWB_ANTHROPIC_API_KEY`. Before, the written workflow failed for
   users who had only OAuth credentials.
@@ -106,7 +106,8 @@ Minor version: one command-line option is removed and one required dependency is
 ### Changed
 
 - README: `uv pip install <pkg>[all]` is the recommended way to install.
-- The `[dev]` extra also installs `coverage` and `scitex-dev[cli-audit]`.
+- The `[dev]` extra also installs `coverage>=7.0`, and `scitex-dev` with its
+  `[cli-audit]` extra.
 
 ### Internal
 
