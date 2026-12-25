@@ -13,7 +13,7 @@ Minor version: one command-line option is removed and one required dependency is
 ### Known problems
 
 - The default container image is `ghcr.io/ywatanabe1989/newb-runner:<version of newb>`.
-  The workflow that built and pushed this image was removed before 0.26.7 (see there),
+  The workflow that built and pushed this image was removed in 0.26.7 (see there),
   and nothing replaces it yet. Until an image with the tag of this version is
   published, `--runtime docker` (the default), `podman` and `apptainer` need
   `NEWB_DOCKER_IMAGE` set to an image that exists.
@@ -73,6 +73,8 @@ Minor version: one command-line option is removed and one required dependency is
 - CI is the organization's reusable workflow (`ci.yml`: tests, import check, quality
   audit, Sphinx build). The repository's own test, import, docs and CLA workflows are
   removed, and so is the workflow that ran newb on newb.
+- The checks can run on other machines than the release: the organization's variable
+  `CI_CHECKS_RUNS_ON` is read before `CI_RUNS_ON`.
 - The release workflow tests, builds and publishes inside the prebuilt CI image and
   publishes to PyPI by trusted publishing (OIDC) without the Docker action.
 - Pull requests into `develop` are merged when their checks are green, by the
