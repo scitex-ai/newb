@@ -106,6 +106,35 @@ def docker_argv(fake_runtime):
         r.close()
 
 
+@pytest.mark.parametrize("runtime", ["DockerRunner", "PodmanRunner", "ApptainerRunner"])
+def test_verbose_container_command_redacts_environment_values(
+    runtime, fake_runtime, tmp_path, env_save_restore, capsys
+):
+    # Arrange
+    from newb import _container_runner
+
+    runner_type = getattr(_container_runner, runtime)
+    executable = tmp_path / runner_type.runtime_bin
+    executable.write_text("#!/bin/sh\nprintf '%s\\n' '{\"results\":[\"ok\"]}'\n")
+    executable.chmod(0o700)
+    env_save_restore("PATH", str(tmp_path))
+    env_save_restore("NEWB_ANTHROPIC_API_KEY", "invented-key-for-regression-test")
+    runner = runner_type(skills_mount=fake_runtime, project_root=fake_runtime)
+
+    # Act
+    try:
+        runner.run_batch(["hello"], verbosity=3)
+        command = capsys.readouterr().err.split()
+        assignments = [
+            field for field in command if field.startswith("NEWB_ANTHROPIC_API_KEY=")
+        ]
+    finally:
+        runner.close()
+
+    # Assert
+    assert assignments == ["NEWB_ANTHROPIC_API_KEY=<redacted>"]
+
+
 def test_docker_argv_project_mount_container_path_is_work_project(docker_argv):
     # Arrange
     argv = docker_argv
@@ -798,9 +827,7 @@ def test_docker_argv_pip_cache_emits_bind_mount(_pip_cache_argv):
     # Arrange
     info = _pip_cache_argv
     # Act
-    present = any(
-        f"{info['cache']}:/home/newb/.cache/pip" == a for a in info["argv"]
-    )
+    present = any(f"{info['cache']}:/home/newb/.cache/pip" == a for a in info["argv"])
     # Assert
     assert present, info["argv"]
 

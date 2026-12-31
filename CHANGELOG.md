@@ -6,77 +6,13 @@ that minor bumps may break.
 
 ## [Unreleased]
 
-## [0.27.0] — not released yet
+## [0.27.0] - 2026-12-31
 
-Minor version: one command-line option is removed and one required dependency is new.
-
-### Added
-
-- `[docs]` extra (`sphinx`, `sphinx-rtd-theme`, `myst-parser`, `sphinx-click`) and the
-  Sphinx sources under `docs/sphinx/`. The command-line reference is rendered from the
-  Click group itself.
-- The built HTML documentation is part of the wheel (`newb/_sphinx_html/`, about 11 MB
-  unpacked), next to the skill pages (`newb/_skills/`).
-- Entry point `scitex_dev.skills` (`newb = "newb"`), so that scitex-dev finds the skill
-  pages of an installed newb.
-- Project URL `Documentation` (https://newb.readthedocs.io) and `.readthedocs.yaml`.
-
-### Changed
-
-- **New required dependency: `scitex-logging>=0.3.0`.** The container runner showed the
-  container command line with `print()`, and the env-file loader used the standard
-  `logging` module; both now log through scitex-logging.
-- The `[dev]` extra asks for `pytest-cov>=7.0.0` and `coverage[toml]>=7.13.0` (was
-  `pytest-cov>=4.0`, `coverage>=7.0`).
-
-### Removed
-
-- `newb install-shell-completion --rc-path`. Passing it exits 1 with an explanation and
-  writes nothing (see the entry under Fixed).
-
-### Fixed
-
-- The default container image exists again. newb asked for an image with its own
-  version as the tag, and no such image was published for 0.26.7 (see there). The
-  tag is now fixed in `RUNNER_IMAGE_VERSION` (0.26.6), the last version whose
-  `containers/` files changed; a test fails when those files change without it.
-- Importing `newb._server` without the `[mcp]` extra fails with "The newb MCP server
-  requires newb[mcp]." instead of a bare import error for `fastmcp`.
-- `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` alone is enough to run newb. The CI workflow
-  that newb installs asks for exactly one of the two secrets, but newb stopped with
-  "needs $NEWB_ANTHROPIC_API_KEY set" when only this one was there.
-- Files whose names have non-ASCII characters, quotes or tabs are copied for the
-  agent. In git repositories they were left out without a message.
-- The release job runs on every runner. Before, it stopped on all runners outside the
-  university cluster, because it made its scratch folder under `/data/gpfs`. It now
-  uses the folder of the job and checks the image against its known digest.
-- Running the tests no longer writes a `.pth` file into the site-packages of the
-  environment. That file stayed there afterwards, and every start of Python printed
-  an error where `coverage` was not installed. Child processes are now measured by
-  coverage's own setting in `pyproject.toml`.
-- **`newb install-shell-completion` no longer appends to `~/.bashrc` / `~/.zshrc`**
-  (scitex-dev#1127). It writes one drop-in file per console script (`newb`,
-  `scitex-newb`) where the shell's completion framework looks
-  (`${BASH_COMPLETION_USER_DIR:-${XDG_DATA_HOME:-~/.local/share}/bash-completion}/completions/`,
-  zsh `site-functions/_<prog>`, fish `completions/<prog>.fish`), generates the script
-  in-process instead of running `newb` from `PATH`, is idempotent and atomic, and refuses
-  to write into a git work tree. A leftover rc line from an older install is reported,
-  never edited. `--rc-path` is removed (hidden; passing it exits 1 with an explanation
-  and writes nothing).
-
-### Internal
-
-- CI is the organization's reusable workflow (`ci.yml`: tests, import check, quality
-  audit, Sphinx build). The repository's own test, import, docs and CLA workflows are
-  removed, and so is the workflow that ran newb on newb.
-- The checks can run on other machines than the release: the organization's variable
-  `CI_CHECKS_RUNS_ON` is read before `CI_RUNS_ON`.
-- The release workflow tests, builds and publishes inside the prebuilt CI image and
-  publishes to PyPI by trusted publishing (OIDC) without the Docker action.
-- Pull requests into `develop` are merged when their checks are green, by the
-  organization's workflow.
-- Tests: the audit test checks the checkout under test, not a guessed one; an import
-  gate for `scitex_logging` is added.
+- The wheel includes HTML documentation and skill pages. Installed skills are discoverable through scitex-dev.
+- Shell completion installs a separate file for Bash, Zsh, or Fish. The `--rc-path` option has been removed.
+- Container runs use the published runner image and accept Claude Code credentials on their own.
+- Project staging preserves filenames containing non-ASCII characters, quotes, and tabs.
+- Logging uses the new `scitex-logging` dependency.
 
 ## [0.26.7] — 2026-05-25
 
