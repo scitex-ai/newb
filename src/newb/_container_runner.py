@@ -25,7 +25,6 @@ import scitex_logging
 from ._hardening import HardeningOptions, apptainer_hardening_argv, hardening_argv
 from ._stage import stage_project
 
-
 # The newb version whose ``containers/`` files built the published image. Raise it
 # only after an image with the new tag is in the registry. A test fails when
 # ``containers/`` changes and this value does not.
@@ -215,7 +214,7 @@ class _BaseContainerRunner:
             replayed at the end if the run fails.
           * 2: stderr inherited — the container's per-prompt timing
             and SDK chatter stream live to the host.
-          * 3: -vv plus the host logs the raw container argv.
+          * 3: -vv plus the host logs the container argv with secrets redacted.
         """
         if not prompts:
             return []
@@ -229,8 +228,15 @@ class _BaseContainerRunner:
         if verbosity >= 1:
             argv = self._with_env(argv, "NEWB_VERBOSE", str(verbosity))
         if verbosity >= 3:
+            sensitive_names = {"NEWB_ANTHROPIC_API_KEY", "NEWB_MCP_SERVERS_JSON"}
+            logged_argv = []
+            for arg in argv:
+                name, separator, _ = arg.partition("=")
+                if separator and name in sensitive_names:
+                    arg = f"{name}=<redacted>"
+                logged_argv.append(arg)
             scitex_logging.getPlainConsole(__name__).emit(
-                f"newb: container argv: {' '.join(argv)}",
+                f"newb: container argv: {' '.join(logged_argv)}",
                 stream=_sys.stderr,
             )
         payload = _json.dumps({"prompts": list(prompts)})

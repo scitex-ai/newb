@@ -83,8 +83,11 @@ where = ["src"]
 [tool.setuptools.package-data]
 # Ship the agent-facing skill leaves and the in-wheel Sphinx HTML bundle.
 # scitex-cloud serves per-package docs from src/newb/_sphinx_html/ (PS-121),
-# refreshed in CI by the `docs` workflow on every push to develop.
+# Sphinx's local build cache is excluded from the distribution.
 newb = ["_skills/**/*.md", "_sphinx_html/**/*"]
+
+[tool.setuptools.exclude-package-data]
+newb = ["_sphinx_html/.doctrees/**/*", "_sphinx_html/.doctrees/*"]
 
 [tool.scitex-linter]
 # `containers/runner.py` runs INSIDE the docker/apptainer container; it
