@@ -11,7 +11,7 @@ newb owns its own env namespace (`NEWB_` prefix). It NEVER silently
 inherits an upstream `ANTHROPIC_API_KEY` from the user's shell — the
 host runtime actively masks it for the duration of the SDK call so
 the bundled CLI cleanly falls through to OAuth or fails. Container
-runtimes hard-fail without a NEWB_-prefixed key.
+runtimes hard-fail when neither of the two variables below is set.
 
 ## Auth (two vars, opt-in)
 
@@ -36,7 +36,7 @@ export NEWB_CLAUDE_CODE_CREDENTIALS_JSON="$(cat ~/.claude/.credentials.json)"
 
 | Variable | Purpose | Default | Type |
 |---|---|---|---|
-| `NEWB_DOCKER_IMAGE` | Override the container image used by `--runtime docker / podman / apptainer`. | `ghcr.io/ywatanabe1989/newb-runner:<newb-version>` | str |
+| `NEWB_DOCKER_IMAGE` | Override the container image used by `--runtime docker / podman / apptainer`. | `ghcr.io/ywatanabe1989/newb-runner:0.26.6` | str |
 | `NEWB_MODEL` | Override the Claude model id passed to the SDK. The CLI's `--model` flag wins when both are set. | `claude-haiku-4-5` | str |
 | `NEWB_PIP_CACHE_DIR` | Host directory mounted into the container as the agent's `~/.cache/pip`. Local-dev escape hatch — leave unset for CI (cold install is the honest test). | unset | path |
 

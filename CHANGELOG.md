@@ -4,6 +4,57 @@ All notable changes to newb. Format loosely follows [Keep a Changelog](https://k
 versions follow [SemVer](https://semver.org/) with the pre-1.0 caveat
 that minor bumps may break.
 
+## [Unreleased]
+
+## [0.27.0] - 2026-12-31
+
+- The wheel includes HTML documentation and skill pages. Installed skills are discoverable through scitex-dev.
+- Shell completion installs a separate file for Bash, Zsh, or Fish. The `--rc-path` option has been removed.
+- Container runs use the published runner image and accept Claude Code credentials on their own.
+- Project staging preserves filenames containing non-ASCII characters, quotes, and tabs.
+- Logging uses the new `scitex-logging` dependency.
+
+## [0.26.7] — 2026-05-25
+
+### Known problems
+
+- **No container image exists for this version.**
+  `ghcr.io/ywatanabe1989/newb-runner:0.26.7` was never published (the registry answers
+  404; the tag `0.26.6` exists). The workflow that built and pushed the image on every
+  version tag (`publish-image.yml`) was removed in this version together with the other
+  workflows, and no other job builds the image. The default runtime `docker`, and
+  `podman` and `apptainer`, therefore cannot pull their default image. The files the
+  image is built from (`containers/`) are the same as in 0.26.6, so
+  `NEWB_DOCKER_IMAGE=ghcr.io/ywatanabe1989/newb-runner:0.26.6` names an image built
+  from the same files. This combination has not been tried.
+
+### Added
+
+- `newb install` writes a workflow that accepts either secret,
+  `NEWB_ANTHROPIC_API_KEY` or `NEWB_CLAUDE_CODE_CREDENTIALS_JSON`, and can set either
+  one. The command line finds OAuth
+  credentials in `NEWB_CLAUDE_CODE_CREDENTIALS_JSON` or `~/.claude/.credentials.json`
+  and falls back to `NEWB_ANTHROPIC_API_KEY`. Before, the written workflow failed for
+  users who had only OAuth credentials.
+
+### Changed
+
+- README: `uv pip install <pkg>[all]` is the recommended way to install.
+- The `[dev]` extra also installs `coverage>=7.0`, and `scitex-dev` with its
+  `[cli-audit]` extra.
+
+### Internal
+
+- Tests use injected fakes instead of `monkeypatch` and mocks, mark arrange, act and
+  assert, and have one assertion each.
+- Coverage of child processes: `tests/conftest.py` wrote a `.pth` file into
+  site-packages (removed again in 0.27.0). `codecov.yml` is added.
+- The workflows are replaced by the standard set of the SciTeX packages, and the release
+  workflow also creates the GitHub Release. This step removed `publish-image.yml` (see
+  Known problems).
+- The workflow that ran newb on newb reads the secret
+  `NEWB_CLAUDE_CODE_CREDENTIALS_JSON`.
+
 ## [0.26.6] — 2026-05-08
 
 ### Changed

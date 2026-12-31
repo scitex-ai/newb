@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CLI reference &mdash; newb 0.26.7</title>
+  <title>CLI reference &mdash; newb 0.27.0</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
@@ -273,7 +273,7 @@ Runtime defaults to docker; auth via NEWB_ANTHROPIC_API_KEY.</p>
 <dd><p>Optional argument</p>
 </dd></dl>
 
-<p>newb (v0.26.7) — A fresh AI agent tries to use your package — pytest-style. Run <cite>newb &lt;SOURCE&gt;</cite> against any project directory or git URL.</p>
+<p>newb (v0.27.0) — A fresh AI agent tries to use your package — pytest-style. Run <cite>newb &lt;SOURCE&gt;</cite> against any project directory or git URL.</p>
 <section id="newb-source-dev">
 <h3>dev<a class="headerlink" href="#newb-source-dev" title="Link to this heading"></a></h3>
 <p>Developer / maintainer plumbing (CI secrets, repo bootstrap).</p>
@@ -330,7 +330,7 @@ is required unless –no-secret.</p>
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-newb-SOURCE-dev-install-y">
 <span id="cmdoption-newb-SOURCE-dev-install-yes"></span><span class="sig-name descname"><span class="pre">-y</span></span><span class="sig-prename descclassname"></span><span class="sig-prename descclassname"><span class="pre">,</span> </span><span class="sig-name descname"><span class="pre">--yes</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-newb-SOURCE-dev-install-y" title="Link to this definition"></a></dt>
-<dd><p>Skip the interactive confirmation prompt.</p>
+<dd><p>Allow writing completion files.</p>
 </dd></dl>
 
 <p class="rubric">Arguments</p>
@@ -380,7 +380,7 @@ is required unless –no-secret.</p>
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-newb-SOURCE-dev-scaffold-workflow-y">
 <span id="cmdoption-newb-SOURCE-dev-scaffold-workflow-yes"></span><span class="sig-name descname"><span class="pre">-y</span></span><span class="sig-prename descclassname"></span><span class="sig-prename descclassname"><span class="pre">,</span> </span><span class="sig-name descname"><span class="pre">--yes</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-newb-SOURCE-dev-scaffold-workflow-y" title="Link to this definition"></a></dt>
-<dd><p>Skip the interactive confirmation prompt.</p>
+<dd><p>Allow writing completion files.</p>
 </dd></dl>
 
 <p class="rubric">Arguments</p>
@@ -469,38 +469,31 @@ back to NEWB_ANTHROPIC_API_KEY from the host env.</p>
 </section>
 <section id="newb-source-install-shell-completion">
 <h3>install-shell-completion<a class="headerlink" href="#newb-source-install-shell-completion" title="Link to this heading"></a></h3>
-<p>Install shell completion for SHELL.</p>
+<p>Write shell completion files for Bash, Zsh, or Fish.</p>
 <div class="line-block">
 <div class="line">Example:</div>
 <div class="line-block">
-<div class="line">$ newb install-shell-completion bash</div>
-<div class="line">$ newb install-shell-completion          # auto-detect</div>
-<div class="line">$ newb install-shell-completion zsh –dry-run</div>
+<div class="line">$ newb install-shell-completion bash --yes</div>
+<div class="line">$ newb install-shell-completion --yes    # auto-detect</div>
+<div class="line">$ newb install-shell-completion zsh --dry-run</div>
 </div>
 </div>
-<p>Appends an <code class="docutils literal notranslate"><span class="pre">eval</span></code> line (bash/zsh) or writes a completion file
-(fish). Idempotent — re-runs are no-ops.</p>
+<p>Writes one drop-in per console script in the per-user completion directory. Use <code>--yes</code> to write files or <code>--dry-run</code> to preview their locations.</p>
 <p class="rubric">Usage</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>newb<span class="w"> </span><span class="o">[</span>SOURCE<span class="o">]</span><span class="w"> </span>install-shell-completion<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span><span class="w"> </span><span class="o">[[</span>bash<span class="p">|</span>zsh<span class="p">|</span>fish<span class="o">]]</span>
 </pre></div>
 </div>
 <p class="rubric">Options</p>
 <dl class="std option">
-<dt class="sig sig-object std" id="cmdoption-newb-SOURCE-install-shell-completion-rc-path">
-<span class="sig-name descname"><span class="pre">--rc-path</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;rc_path&gt;</span></span><a class="headerlink" href="#cmdoption-newb-SOURCE-install-shell-completion-rc-path" title="Link to this definition"></a></dt>
-<dd><p>Override the rc / completion file (default depends on shell).</p>
-</dd></dl>
-
-<dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-newb-SOURCE-install-shell-completion-dry-run">
 <span class="sig-name descname"><span class="pre">--dry-run</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-newb-SOURCE-install-shell-completion-dry-run" title="Link to this definition"></a></dt>
-<dd><p>Print what would be written without modifying any file.</p>
+<dd><p>Print the target drop-in paths without writing.</p>
 </dd></dl>
 
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-newb-SOURCE-install-shell-completion-y">
 <span id="cmdoption-newb-SOURCE-install-shell-completion-yes"></span><span class="sig-name descname"><span class="pre">-y</span></span><span class="sig-prename descclassname"></span><span class="sig-prename descclassname"><span class="pre">,</span> </span><span class="sig-name descname"><span class="pre">--yes</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-newb-SOURCE-install-shell-completion-y" title="Link to this definition"></a></dt>
-<dd><p>Skip the interactive confirmation prompt.</p>
+<dd><p>Allow writing completion files.</p>
 </dd></dl>
 
 <p class="rubric">Arguments</p>
@@ -723,7 +716,7 @@ back to NEWB_ANTHROPIC_API_KEY from the host env.</p>
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-newb-SOURCE-skills-install-y">
 <span id="cmdoption-newb-SOURCE-skills-install-yes"></span><span class="sig-name descname"><span class="pre">-y</span></span><span class="sig-prename descclassname"></span><span class="sig-prename descclassname"><span class="pre">,</span> </span><span class="sig-name descname"><span class="pre">--yes</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-newb-SOURCE-skills-install-y" title="Link to this definition"></a></dt>
-<dd><p>Skip the interactive confirmation prompt.</p>
+<dd><p>Allow writing completion files.</p>
 </dd></dl>
 
 </section>

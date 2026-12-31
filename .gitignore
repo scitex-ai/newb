@@ -33,4 +33,5 @@ docs/to_claude/
 
 # Sphinx build output
 docs/sphinx/_build/
+/src/newb/_sphinx_html/.doctrees/
 .worktrees/

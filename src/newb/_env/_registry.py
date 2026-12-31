@@ -59,7 +59,7 @@ REGISTRY: list[EnvVar] = [
         category="runtime",
         description=(
             "Override the container image used by --runtime docker / "
-            "podman / apptainer. Pinned to ghcr.io/.../newb-runner:<newb_version> "
+            "podman / apptainer. Pinned to ghcr.io/.../newb-runner:<RUNNER_IMAGE_VERSION> "
             "by default."
         ),
         example="ghcr.io/myorg/newb-runner:latest",

@@ -66,13 +66,13 @@ def test_default_image_starts_with_canonical_ghcr_prefix(_default_image_tag):
     assert starts
 
 
-def test_default_image_ends_with_current_newb_version(_default_image_tag):
+def test_default_image_ends_with_the_runner_image_version(_default_image_tag):
     # Arrange
-    import newb
+    from newb._container_runner import RUNNER_IMAGE_VERSION
 
     img = _default_image_tag
     # Act
-    ends = img.endswith(f":{newb.__version__}")
+    ends = img.endswith(f":{RUNNER_IMAGE_VERSION}")
     # Assert
     assert ends
 
@@ -104,6 +104,35 @@ def docker_argv(fake_runtime):
         yield r._build_argv()
     finally:
         r.close()
+
+
+@pytest.mark.parametrize("runtime", ["DockerRunner", "PodmanRunner", "ApptainerRunner"])
+def test_verbose_container_command_redacts_environment_values(
+    runtime, fake_runtime, tmp_path, env_save_restore, capsys
+):
+    # Arrange
+    from newb import _container_runner
+
+    runner_type = getattr(_container_runner, runtime)
+    executable = tmp_path / runner_type.runtime_bin
+    executable.write_text("#!/bin/sh\nprintf '%s\\n' '{\"results\":[\"ok\"]}'\n")
+    executable.chmod(0o700)
+    env_save_restore("PATH", str(tmp_path))
+    env_save_restore("NEWB_ANTHROPIC_API_KEY", "invented-key-for-regression-test")
+    runner = runner_type(skills_mount=fake_runtime, project_root=fake_runtime)
+
+    # Act
+    try:
+        runner.run_batch(["hello"], verbosity=3)
+        command = capsys.readouterr().err.split()
+        assignments = [
+            field for field in command if field.startswith("NEWB_ANTHROPIC_API_KEY=")
+        ]
+    finally:
+        runner.close()
+
+    # Assert
+    assert assignments == ["NEWB_ANTHROPIC_API_KEY=<redacted>"]
 
 
 def test_docker_argv_project_mount_container_path_is_work_project(docker_argv):
@@ -275,6 +304,49 @@ def test_env_var_creds_tempfile_unlinked_on_close(_env_creds_materialised):
     assert present is False
 
 
+@pytest.mark.parametrize("api_key", [None, ""])
+def test_env_var_creds_alone_are_enough(env_save_restore, fake_runtime, api_key):
+    """The CI workflow asks for exactly one of the two secrets; the other
+    one then arrives as an empty string."""
+    # Arrange
+    from newb._container_runner import DockerRunner
+
+    env_save_restore("NEWB_ANTHROPIC_API_KEY", api_key)
+    env_save_restore(
+        "NEWB_CLAUDE_CODE_CREDENTIALS_JSON",
+        '{"claudeAiOauth": {"accessToken": "from-env-var"}}',
+    )
+    # Act
+    r = DockerRunner(
+        skills_mount=fake_runtime, project_root=fake_runtime, which=_always_found
+    )
+    argv = r._build_argv()
+    r.close()
+    # Assert
+    assert any(a.endswith("/.claude/.credentials.json:ro") for a in argv)
+
+
+def test_host_creds_file_alone_is_not_an_opt_in(
+    env_save_restore, fake_runtime, tmp_path
+):
+    """A login file on the host is never used unless a NEWB_ variable opts in."""
+    # Arrange
+    from newb._container_runner import DockerRunner
+
+    host_creds = tmp_path / "home" / ".claude" / ".credentials.json"
+    host_creds.parent.mkdir(parents=True)
+    host_creds.write_text("{}")
+    env_save_restore("NEWB_ANTHROPIC_API_KEY", None)
+    env_save_restore("NEWB_CLAUDE_CODE_CREDENTIALS_JSON", None)
+    # Act
+    ctx = pytest.raises(RuntimeError, match=r"NEWB_CLAUDE_CODE_CREDENTIALS_JSON")
+    # Assert
+    with ctx:
+        DockerRunner(
+            skills_mount=fake_runtime, project_root=fake_runtime, which=_always_found
+        )
+
+
 # ---------------------------------------------------------------------------
 # Precedence — env-var wins over host file.
 # ---------------------------------------------------------------------------
@@ -328,14 +400,14 @@ def test_env_var_creds_mounted_contents_are_env_var_body(_env_vs_host_precedence
     assert present
 
 
-def test_docker_argv_uses_versioned_image_by_default(docker_argv):
+def test_docker_argv_uses_the_pinned_image_by_default(docker_argv):
     # Arrange
-    import newb
+    from newb._container_runner import RUNNER_IMAGE_VERSION
 
     argv = docker_argv
     image_tag = argv[-1]
     # Act
-    suffix = image_tag.endswith(f":{newb.__version__}")
+    suffix = image_tag.endswith(f":{RUNNER_IMAGE_VERSION}")
     # Assert
     assert suffix, image_tag
 
@@ -755,9 +827,7 @@ def test_docker_argv_pip_cache_emits_bind_mount(_pip_cache_argv):
     # Arrange
     info = _pip_cache_argv
     # Act
-    present = any(
-        f"{info['cache']}:/home/newb/.cache/pip" == a for a in info["argv"]
-    )
+    present = any(f"{info['cache']}:/home/newb/.cache/pip" == a for a in info["argv"])
     # Assert
     assert present, info["argv"]
 
@@ -769,3 +839,20 @@ def test_docker_argv_no_pip_cache_when_unset(docker_argv):
     present = any("/home/newb/.cache/pip" in a for a in argv)
     # Assert
     assert present is False, argv
+
+
+def test_container_sources_are_those_of_the_pinned_image():
+    # Arrange
+    import hashlib
+    from pathlib import Path
+
+    sources = Path(__file__).resolve().parents[2] / "containers"
+    # sha256 of the files that built the image RUNNER_IMAGE_VERSION names. When
+    # this fails: publish an image, raise RUNNER_IMAGE_VERSION, then update it.
+    built_from = "5e4e7adcf2c2269c2e95b2c6b1daa714c536f4a7e7b4bd396bda211110e3eaf8"
+    digest = hashlib.sha256()
+    # Act
+    for name in ("Dockerfile", "runner.py"):
+        digest.update((sources / name).read_bytes().replace(b"\r\n", b"\n"))
+    # Assert
+    assert digest.hexdigest() == built_from

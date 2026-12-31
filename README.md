@@ -69,7 +69,7 @@ quick_start
 post_install_check
 ```
 
-Tested with 0.26.7.
+Tested with 0.27.0.
 
 ## Demo
 
@@ -82,7 +82,7 @@ sequenceDiagram
 
     CI->>N: newb ./src/mypkg/_skills/mypkg --json
     N->>N: stage project (respect .gitignore)
-    N->>D: run ghcr.io/.../newb-runner:&lt;version&gt;
+    N->>D: run ghcr.io/.../newb-runner:0.26.6
     D->>A: prompt 1: "what is this package for?"
     A-->>D: ONE-sentence answer
     D->>A: prompt 2: "list problems solved"
@@ -121,7 +121,7 @@ host
  │   ├── cli_tool.py                        ← --help / smoke / common errors
  │   └── _injection_check.py                ← randomized variants (load-bearing)
  ├── _container_runner.py                   ← Docker / Podman / Apptainer
- │   • image: ghcr.io/ywatanabe1989/newb-runner:<__version__>
+ │   • image: ghcr.io/ywatanabe1989/newb-runner:0.26.6
  │   • run_batch(): ONE container, N prompts (filesystem shared,
  │     conversation context isolated per prompt)
  ├── _hardening.py                          ← cap-drop, no-new-privileges,
@@ -166,7 +166,7 @@ transport, message structuring, tool execution.
 <summary><strong>Detailed architecture diagram</strong> — staging, SDK options, batched-prompt envelope</summary>
 
 ```
-HOST                                                       CONTAINER (ghcr.io/ywatanabe1989/newb-runner:<v>)
+HOST                                                       CONTAINER (ghcr.io/ywatanabe1989/newb-runner:0.26.6)
 ┌──────────────────────────────────┐                       ┌──────────────────────────────────────────────┐
 │  Your project root               │                       │  /work/project   (rw bind-mount)             │
 │  (auto-detected — dir with       │                       │    ├── README.md, src/, tests/, examples/    │
@@ -308,7 +308,7 @@ newb dev set-secret <owner>/<repo>         # push NEWB_ANTHROPIC_API_KEY to GH
 newb dev scaffold-workflow <owner>/<repo>  # drop .github/workflows/newb.yml
 
 # Shell completion
-newb install-shell-completion              # bash / zsh / fish (auto-detected)
+newb install-shell-completion --yes        # drop-in file; never edits ~/.bashrc
 newb print-shell-completion bash           # emit script to stdout
 newb skills install                        # copy skill leaves into ~/.claude/skills/
 ```

@@ -61,6 +61,7 @@ def stage_project(src: Path, dst: Path) -> None:
     creating egg-info``. The staged dir lives under ``/tmp`` and is
     ``rmtree``'d after the run, so world-writable is fine here.
     """
+    import os as _os
     import subprocess as _sp
 
     src = src.resolve()
@@ -72,15 +73,15 @@ def stage_project(src: Path, dst: Path) -> None:
                     "-C",
                     str(src),
                     "ls-files",
+                    "-z",  # raw names; without it git quotes non-ASCII ones
                     "--cached",
                     "--others",
                     "--exclude-standard",
                 ],
                 capture_output=True,
-                text=True,
                 check=True,
             )
-            files = [line for line in out.stdout.splitlines() if line]
+            files = [_os.fsdecode(name) for name in out.stdout.split(b"\0") if name]
             dst.mkdir(parents=True, exist_ok=True)
             for rel in files:
                 src_file = src / rel

@@ -6,7 +6,7 @@ horizon is the staged skills mount and nothing else. Real isolation,
 unlike the host-subprocess SdkRunner whose Read tool can theoretically
 walk the host filesystem.
 
-Image: ``ghcr.io/ywatanabe1989/newb-runner:<VERSION>`` (built from
+Image: ``ghcr.io/ywatanabe1989/newb-runner:<RUNNER_IMAGE_VERSION>`` (built from
 ``containers/Dockerfile`` in this repo). Override via env::
 
     NEWB_DOCKER_IMAGE=ghcr.io/me/my-fork:latest newb ./skills --runtime docker
@@ -25,22 +25,22 @@ import scitex_logging
 from ._hardening import HardeningOptions, apptainer_hardening_argv, hardening_argv
 from ._stage import stage_project
 
+# The newb version whose ``containers/`` files built the published image. Raise it
+# only after an image with the new tag is in the registry. A test fails when
+# ``containers/`` changes and this value does not.
+RUNNER_IMAGE_VERSION = "0.26.6"
+
 
 def _default_image() -> str:
-    """Pin the container image tag to *this* newb's version.
+    """Return the published image that matches ``containers/`` of this newb.
 
-    Returns ``ghcr.io/ywatanabe1989/newb-runner:<newb-version>``. This
-    means a stale local ``:latest`` from an earlier newb install can
-    never silently mismatch the host code (e.g. host expects
-    /work/project but the cached image still has /work/skills).
+    The tag is fixed (never ``:latest``), so an old local image cannot
+    silently mismatch the host code. It is not the version of newb: a
+    release that leaves ``containers/`` unchanged uses the same image.
 
     Override with ``NEWB_DOCKER_IMAGE=...`` for forks / dev images.
     """
-    try:
-        from newb import __version__ as _v
-    except Exception:
-        _v = "latest"
-    return f"ghcr.io/ywatanabe1989/newb-runner:{_v}"
+    return f"ghcr.io/ywatanabe1989/newb-runner:{RUNNER_IMAGE_VERSION}"
 
 
 DEFAULT_TIMEOUT_S = 240
@@ -91,17 +91,21 @@ class _BaseContainerRunner:
         # ``hardening=HardeningOptions(...)`` to opt in to stricter caps,
         # or set ``NEWB_HARDEN_*`` env vars (read via from_env).
         self.hardening = hardening or HardeningOptions.from_env()
-        # ONE opt-in env var (NEWB_ prefix only — never silently picks
-        # up the upstream ANTHROPIC_API_KEY). The value is opaque from
+        # Opt-in through NEWB_-prefixed env vars only (never silently picks
+        # up the upstream ANTHROPIC_API_KEY, nor a host login file on its
+        # own). One of the two is enough: NEWB_ANTHROPIC_API_KEY or
+        # NEWB_CLAUDE_CODE_CREDENTIALS_JSON. The key is opaque from
         # newb's POV: container's runner.py decides whether it's a
         # real API key (sk-ant-api*) or a Claude Code OAuth token
         # (sk-ant-oat*) by prefix.
-        api_key = os.environ.get("NEWB_ANTHROPIC_API_KEY")
-        if not api_key:
+        api_key = os.environ.get("NEWB_ANTHROPIC_API_KEY", "")
+        env_creds = os.environ.get("NEWB_CLAUDE_CODE_CREDENTIALS_JSON", "").strip()
+        if not api_key and not env_creds:
             raise RuntimeError(
-                f"{type(self).__name__} needs $NEWB_ANTHROPIC_API_KEY set. "
+                f"{type(self).__name__} needs $NEWB_ANTHROPIC_API_KEY or "
+                "$NEWB_CLAUDE_CODE_CREDENTIALS_JSON set. "
                 "newb never reads the upstream ANTHROPIC_API_KEY env var — "
-                "set the NEWB_-prefixed var explicitly to opt in."
+                "set a NEWB_-prefixed var explicitly to opt in."
             )
         self._api_key = api_key
         self.scope = scope if scope in {"all", "docs"} else "all"
@@ -123,7 +127,6 @@ class _BaseContainerRunner:
         #      bind-mount the original file (local-dev path).
         #   3. Neither — env-var-only auth (works for sk-ant-api* keys).
         self._credentials_tempfile: Path | None = None
-        env_creds = os.environ.get("NEWB_CLAUDE_CODE_CREDENTIALS_JSON", "").strip()
         if env_creds:
             tmp = tempfile.NamedTemporaryFile(
                 "w", prefix="newb-creds-", suffix=".json", delete=False
@@ -211,7 +214,7 @@ class _BaseContainerRunner:
             replayed at the end if the run fails.
           * 2: stderr inherited — the container's per-prompt timing
             and SDK chatter stream live to the host.
-          * 3: -vv plus the host logs the raw container argv.
+          * 3: -vv plus the host logs the container argv with secrets redacted.
         """
         if not prompts:
             return []
@@ -225,8 +228,15 @@ class _BaseContainerRunner:
         if verbosity >= 1:
             argv = self._with_env(argv, "NEWB_VERBOSE", str(verbosity))
         if verbosity >= 3:
+            sensitive_names = {"NEWB_ANTHROPIC_API_KEY", "NEWB_MCP_SERVERS_JSON"}
+            logged_argv = []
+            for arg in argv:
+                name, separator, _ = arg.partition("=")
+                if separator and name in sensitive_names:
+                    arg = f"{name}=<redacted>"
+                logged_argv.append(arg)
             scitex_logging.getPlainConsole(__name__).emit(
-                f"newb: container argv: {' '.join(argv)}",
+                f"newb: container argv: {' '.join(logged_argv)}",
                 stream=_sys.stderr,
             )
         payload = _json.dumps({"prompts": list(prompts)})
