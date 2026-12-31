@@ -42,6 +42,35 @@ re-run through `newb` in CI to catch doc drift before users do.
 >
 > AGPL-3.0 — because we believe research infrastructure deserves the same freedoms as the software it runs on.
 
+## Quick Start
+
+Read three question IDs from the built-in Python-package review template. Running a full review requires a package checkout and the configured review runtime.
+
+```bash
+pip install newb
+```
+
+Copy this into `example.py` and run `python example.py`.
+
+```python
+from newb.question_templates import get_template
+
+questions = get_template("python-package")
+for question_id in ("what_for", "quick_start", "post_install_check"):
+    assert questions[question_id]
+    print(question_id)
+```
+
+It prints:
+
+```text
+what_for
+quick_start
+post_install_check
+```
+
+Tested with 0.27.0.
+
 ## Demo
 
 ```mermaid
