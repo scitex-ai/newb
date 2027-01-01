@@ -20,33 +20,38 @@ _SHELL_TRAP = """trap 'printf "\\nnewb-example-line=%s\\n" "$LINENO" >&2' ERR\n"
 _LOG_TAIL = 65536
 
 
-def _tracked_files(project: Path) -> set[str] | None:
-    if not any(
-        (directory / ".git").exists() for directory in (project, *project.parents)
-    ):
-        return None
-    result = subprocess.run(
-        ["git", "-C", str(project), "ls-files", "--cached", "-z"],
-        capture_output=True,
-        check=True,
-    )
-    return {os.fsdecode(name) for name in result.stdout.split(b"\0") if name}
+_SNAPSHOT_EXCLUDED_DIRS = {
+    ".git",
+    ".venv",
+    "venv",
+    ".cache",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+}
+
+
+def _snapshot_directory(path: Path) -> bool:
+    if path.name in _SNAPSHOT_EXCLUDED_DIRS:
+        return False
+    return path.is_symlink() or not (path / "pyvenv.cfg").is_file()
 
 
 def _raise_walk_error(error: OSError) -> None:
     raise error
 
 
-def _snapshot(
-    project: Path, tracked: set[str] | None
-) -> dict[str, tuple[int, int, bytes | str]]:
-    """Record names and sizes, and hash Git-tracked files (all files without Git)."""
+def _snapshot(project: Path) -> dict[str, tuple[int, int, bytes | str]]:
+    """Record paths, sizes, and hashes independently of Git tracking."""
     entries = {}
     if not project.is_dir() or project.is_symlink():
         return entries
 
     for folder, directories, files in os.walk(project, onerror=_raise_walk_error):
-        directories[:] = [name for name in directories if name != ".git"]
+        directories[:] = [
+            name for name in directories if _snapshot_directory(Path(folder) / name)
+        ]
         for name in (*directories, *files):
             if name == ".git":
                 continue
@@ -58,7 +63,7 @@ def _snapshot(
             content: bytes | str = b""
             if stat.S_ISLNK(info.st_mode):
                 content = os.readlink(path)
-            if stat.S_ISREG(info.st_mode) and (tracked is None or relative in tracked):
+            if stat.S_ISREG(info.st_mode):
                 digest = hashlib.sha256()
                 with path.open("rb") as handle:
                     for chunk in iter(lambda: handle.read(65536), b""):
@@ -207,9 +212,8 @@ def smoke_readme(target: Path, timeout: float) -> tuple[bool, str]:
     original = readme.parent.resolve()
     verdict = f"{name}: FAIL {location}:{example.line}"
     try:
-        tracked = _tracked_files(original)
-        before = _snapshot(original, tracked)
-    except (OSError, subprocess.CalledProcessError):
+        before = _snapshot(original)
+    except OSError:
         return False, f"{verdict}: cannot inspect original project before run"
 
     with tempfile.TemporaryDirectory(prefix="newb-readme-") as temporary:
@@ -230,7 +234,7 @@ def smoke_readme(target: Path, timeout: float) -> tuple[bool, str]:
                 result = False, f"{name}: FAIL {location}:{line}: {reason}"
 
     try:
-        after = _snapshot(original, tracked)
+        after = _snapshot(original)
     except OSError:
         return False, f"{verdict}: cannot inspect original project after run"
     changed = sorted(

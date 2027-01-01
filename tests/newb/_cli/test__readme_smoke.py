@@ -205,3 +205,24 @@ def test_readme_smoke_reports_same_size_change_after_example_failure(project):
         1,
         "package: FAIL README.md:2: original project changed: data.csv\n",
     )
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="requires Git")
+def test_readme_smoke_reports_same_size_change_to_untracked_file(project):
+    # Arrange
+    subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+    source = project / "untracked.csv"
+    source.write_text("old\n")
+    (project / "README.md").write_text(
+        "```python\nfrom pathlib import Path\n"
+        f"Path({str(source)!r}).write_text('new\\n')\n```\n"
+    )
+
+    # Act
+    result = CliRunner().invoke(main, ["check-readme", str(project)])
+
+    # Assert
+    assert (result.exit_code, result.output) == (
+        1,
+        "package: FAIL README.md:2: original project changed: untracked.csv\n",
+    )

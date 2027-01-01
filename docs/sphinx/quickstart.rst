@@ -33,10 +33,12 @@ relative-path inputs in your checkout.
 The example runs from a temporary copy of the checkout with a fresh home
 directory. Symlinks and dotenv files are skipped. The check needs no account
 or API key. The copy is no sandbox: run only READMEs you trust.
-After the example exits, the check compares the original project's paths and
-file sizes and checks the contents of Git-tracked files. In a folder without
-Git it checks the contents of all files. Detected changes cause a failure
-that lists the affected paths.
+The check compares paths and file sizes before and after the example and
+hashes every regular file, including untracked and ignored files. It skips
+``.git``, directories named ``.venv`` or ``venv``, directories containing
+``pyvenv.cfg``, and common cache directories (``.cache``, ``__pycache__``,
+``.pytest_cache``, ``.mypy_cache``, and ``.ruff_cache``). Detected changes
+cause a failure that lists the affected paths.
 
 A CI step passes on exit status 0 and fails on exit status 1. The command
 prints one line, for example:
