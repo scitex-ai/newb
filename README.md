@@ -84,6 +84,8 @@ It runs the first fenced Python or shell example in a temporary copy with a
 fresh home directory. No account or API key is required. The command prints
 one line and exits with 0 for PASS or 1 for FAIL. A failure includes the README
 line and names a missing file, module, or command when the runtime reports it.
+The copy is no sandbox: run only READMEs you trust.
+If the check detects changes in the original checkout, it fails and lists the changed paths.
 
 See the [README check guide](docs/sphinx/quickstart.rst#check-the-first-readme-example)
 for supported fences and how to use the check in CI.

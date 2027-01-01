@@ -13,6 +13,8 @@ that minor bumps may break.
   API key. The one-line result and exit status work in release CI. Failures
   report the README line and name a missing file, module, or command when
   the runtime reports it.
+  Changes detected in the original checkout also fail the check and list the
+  changed paths.
 
 ## [0.27.0] - 2026-12-31
 

@@ -32,8 +32,11 @@ relative-path inputs in your checkout.
 
 The example runs from a temporary copy of the checkout with a fresh home
 directory. Symlinks and dotenv files are skipped. The check needs no account
-or API key. Run it on trusted examples because they run with your local
-permissions.
+or API key. The copy is no sandbox: run only READMEs you trust.
+After the example exits, the check compares the original project's paths and
+file sizes and checks the contents of Git-tracked files. In a folder without
+Git it checks the contents of all files. Detected changes cause a failure
+that lists the affected paths.
 
 A CI step passes on exit status 0 and fails on exit status 1. The command
 prints one line, for example:

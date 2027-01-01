@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -16,6 +18,54 @@ from ._stage import stage_project
 
 _SHELL_TRAP = """trap 'printf "\\nnewb-example-line=%s\\n" "$LINENO" >&2' ERR\n"""
 _LOG_TAIL = 65536
+
+
+def _tracked_files(project: Path) -> set[str] | None:
+    if not any(
+        (directory / ".git").exists() for directory in (project, *project.parents)
+    ):
+        return None
+    result = subprocess.run(
+        ["git", "-C", str(project), "ls-files", "--cached", "-z"],
+        capture_output=True,
+        check=True,
+    )
+    return {os.fsdecode(name) for name in result.stdout.split(b"\0") if name}
+
+
+def _raise_walk_error(error: OSError) -> None:
+    raise error
+
+
+def _snapshot(
+    project: Path, tracked: set[str] | None
+) -> dict[str, tuple[int, int, bytes | str]]:
+    """Record names and sizes, and hash Git-tracked files (all files without Git)."""
+    entries = {}
+    if not project.is_dir() or project.is_symlink():
+        return entries
+
+    for folder, directories, files in os.walk(project, onerror=_raise_walk_error):
+        directories[:] = [name for name in directories if name != ".git"]
+        for name in (*directories, *files):
+            if name == ".git":
+                continue
+            path = Path(folder) / name
+            relative = path.relative_to(project).as_posix()
+            info = path.lstat()
+            kind = stat.S_IFMT(info.st_mode)
+            size = 0 if stat.S_ISDIR(info.st_mode) else info.st_size
+            content: bytes | str = b""
+            if stat.S_ISLNK(info.st_mode):
+                content = os.readlink(path)
+            if stat.S_ISREG(info.st_mode) and (tracked is None or relative in tracked):
+                digest = hashlib.sha256()
+                with path.open("rb") as handle:
+                    for chunk in iter(lambda: handle.read(65536), b""):
+                        digest.update(chunk)
+                content = digest.digest()
+            entries[relative] = (kind, size, content)
+    return entries
 
 
 def _environment(home: Path) -> dict[str, str]:
@@ -154,20 +204,40 @@ def smoke_readme(target: Path, timeout: float) -> tuple[bool, str]:
     if example is None:
         return False, f"{name}: FAIL {location}: no fenced Python or shell example"
 
+    original = readme.parent.resolve()
+    verdict = f"{name}: FAIL {location}:{example.line}"
+    try:
+        tracked = _tracked_files(original)
+        before = _snapshot(original, tracked)
+    except (OSError, subprocess.CalledProcessError):
+        return False, f"{verdict}: cannot inspect original project before run"
+
     with tempfile.TemporaryDirectory(prefix="newb-readme-") as temporary:
         work = Path(temporary)
         project, home = work / "project", work / "home"
-        (home / "tmp").mkdir(parents=True)
         try:
-            stage_project(readme.parent, project, for_container=False)
+            (home / "tmp").mkdir(parents=True)
+            stage_project(original, project, for_container=False)
             code, diagnostics, script = _run(example, project, home, timeout)
         except (OSError, shutil.Error) as exc:
-            return (
-                False,
-                f"{name}: FAIL {location}:{example.line}: {type(exc).__name__}",
-            )
-        if code == 0:
-            return True, f"{name}: PASS {location}:{example.line}"
-        line = _location(example, script, diagnostics)
-        reason = _diagnosis(code, diagnostics, project, timeout)
-        return False, f"{name}: FAIL {location}:{line}: {reason}"
+            result = False, f"{verdict}: {type(exc).__name__}"
+        else:
+            if code == 0:
+                result = True, f"{name}: PASS {location}:{example.line}"
+            else:
+                line = _location(example, script, diagnostics)
+                reason = _diagnosis(code, diagnostics, project, timeout)
+                result = False, f"{name}: FAIL {location}:{line}: {reason}"
+
+    try:
+        after = _snapshot(original, tracked)
+    except OSError:
+        return False, f"{verdict}: cannot inspect original project after run"
+    changed = sorted(
+        path
+        for path in before.keys() | after.keys()
+        if before.get(path) != after.get(path)
+    )
+    if changed:
+        return False, f"{verdict}: original project changed: {', '.join(changed)}"
+    return result
