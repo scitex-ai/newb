@@ -46,7 +46,18 @@ def _stage_ignore_fallback(src: str, names: list[str]) -> set[str]:
     return skipped
 
 
-def stage_project(src: Path, dst: Path) -> None:
+def _skip_local_file(path: Path) -> bool:
+    """Local README checks use a copy without live symlinks or dotenv state."""
+    return path.is_symlink() or path.name == ".env" or path.name.startswith(".env.")
+
+
+def _stage_ignore_local(src: str, names: list[str]) -> set[str]:
+    return _stage_ignore_fallback(src, names) | {
+        name for name in names if _skip_local_file(Path(src) / name)
+    }
+
+
+def stage_project(src: Path, dst: Path, *, for_container: bool = True) -> None:
     """Stage ``src`` under ``dst``, respecting the project's .gitignore.
 
     For git repos: uses ``git ls-files --cached --others
@@ -54,7 +65,8 @@ def stage_project(src: Path, dst: Path) -> None:
     project (tracked + untracked-but-not-ignored). Falls back to
     ``shutil.copytree`` with hardcoded essentials when not a git repo.
 
-    After staging, the tree is made world-writable so the in-container
+    Local runs skip symlinks and dotenv files and retain file modes.
+    For container runs, the staged tree is made world-writable so the in-container
     runtime user (UID 1000 ``newb``) can ``pip install -e .`` regardless
     of the host UID. Without this, hosts whose UID != 1000 (notably
     GitHub Actions runners at UID 1001) fail with ``Permission denied
@@ -84,7 +96,13 @@ def stage_project(src: Path, dst: Path) -> None:
             files = [_os.fsdecode(name) for name in out.stdout.split(b"\0") if name]
             dst.mkdir(parents=True, exist_ok=True)
             for rel in files:
-                src_file = src / rel
+                relative = Path(rel)
+                src_file = src / relative
+                if not for_container and any(
+                    _skip_local_file(src / part)
+                    for part in (relative, *relative.parents[:-1])
+                ):
+                    continue
                 if not src_file.exists():  # broken symlink or already gone
                     continue
                 if src_file.is_symlink():
@@ -99,12 +117,15 @@ def stage_project(src: Path, dst: Path) -> None:
                     shutil.copy2(src_file, dst_file, follow_symlinks=True)
                 except (OSError, shutil.SameFileError):
                     continue
-            _make_writable_for_container(dst)
+            if for_container:
+                _make_writable_for_container(dst)
             return
         except (_sp.CalledProcessError, FileNotFoundError):
             pass  # fall through to copytree
-    shutil.copytree(src, dst, ignore=_stage_ignore_fallback)
-    _make_writable_for_container(dst)
+    ignore = _stage_ignore_fallback if for_container else _stage_ignore_local
+    shutil.copytree(src, dst, ignore=ignore)
+    if for_container:
+        _make_writable_for_container(dst)
 
 
 def _make_writable_for_container(root: Path) -> None:

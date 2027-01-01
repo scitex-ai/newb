@@ -12,12 +12,34 @@ Install
    pip install newb[all]      # everything above
 
 ``claude-agent-sdk`` (Anthropic, MIT) is pulled in as a dependency.
-Set ``NEWB_ANTHROPIC_API_KEY`` (a real ``sk-ant-api*`` key) or pass the
-full ``~/.claude/.credentials.json`` content via
-``NEWB_CLAUDE_CODE_CREDENTIALS_JSON`` for the OAuth flat-rate path.
+
+Check the first README example
+------------------------------
+
+After installing the package and its example dependencies in your test
+environment, run:
+
+.. code-block:: bash
+
+   newb check-readme .
+
+The command checks the first fenced Python or shell example in a temporary
+project copy with a fresh home directory. It skips standalone installation
+lines and uses the packages already installed for the current interpreter.
+It requires no account or API key. Run it only on READMEs you trust, since
+the example runs with your local permissions.
+
+It prints a single PASS or FAIL line and exits with status 0 or 1,
+respectively. When the runtime reports a missing file, module or command,
+the failure line includes its name. Use a Markdown path to check another
+document, or set ``--timeout`` to adjust the 30 second limit.
 
 Run a verdict
 -------------
+
+Set ``NEWB_ANTHROPIC_API_KEY`` or pass the full
+``~/.claude/.credentials.json`` content via
+``NEWB_CLAUDE_CODE_CREDENTIALS_JSON`` for the OAuth flat-rate path.
 
 .. code-block:: bash
 
