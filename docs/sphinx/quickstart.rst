@@ -16,23 +16,36 @@ Install
 Check the first README example
 ------------------------------
 
-After installing the package and its example dependencies in your test
-environment, run:
+From your checkout, install the version of the package you want to test and
+its example dependencies in the same Python environment as newb. Then run
+this command locally or as a release CI step:
 
 .. code-block:: bash
 
    newb check-readme .
 
-The command checks the first fenced Python or shell example in a temporary
-project copy with a fresh home directory. It skips standalone installation
-lines and uses the packages already installed for the current interpreter.
-It requires no account or API key. Run it only on READMEs you trust, since
-the example runs with your local permissions.
+The command runs the first nonempty fenced Python or shell example in
+``README.md``. It skips standalone installation lines. Use a ``python`` or
+``bash`` fence for code and a ``console`` fence with ``$`` prompts for a
+terminal transcript. Keep installation in a separate block and include any
+relative-path inputs in your checkout.
 
-It prints a single PASS or FAIL line and exits with status 0 or 1,
-respectively. When the runtime reports a missing file, module or command,
-the failure line includes its name. Use a Markdown path to check another
-document, or set ``--timeout`` to adjust the 30 second limit.
+The example runs from a temporary copy of the checkout with a fresh home
+directory. Symlinks and dotenv files are skipped. The check needs no account
+or API key. Run it on trusted examples because they run with your local
+permissions.
+
+A CI step passes on exit status 0 and fails on exit status 1. The command
+prints one line, for example:
+
+.. code-block:: text
+
+   demo: FAIL README.md:2: missing file data.csv
+
+The line number points to the failing README statement when available. The
+diagnostic names a missing file, module, or command when the runtime reports
+it. This command checks one example. Use a Markdown path for a different
+document, or use ``--timeout`` to change the default 30-second limit.
 
 Run a verdict
 -------------
