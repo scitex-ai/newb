@@ -71,6 +71,27 @@ post_install_check
 
 Tested with 0.27.0.
 
+## Check your README before release
+
+In your checkout, install newb and the version of your package you want to
+test, along with the example's dependencies. Then run:
+
+```bash
+newb check-readme .
+```
+
+It runs the first fenced Python or shell example in a temporary copy with a
+fresh home directory. No account or API key is required. The command prints
+one line and exits with 0 for PASS or 1 for FAIL. A failure includes the README
+line and names a missing file, module, or command when the runtime reports it.
+The copy is no sandbox: run only READMEs you trust.
+The check hashes regular files in the original checkout, including untracked
+and ignored files, and lists changed paths on failure. It skips `.git`,
+virtual environments, and common cache directories.
+
+See the [README check guide](docs/sphinx/quickstart.rst#check-the-first-readme-example)
+for supported fences and how to use the check in CI.
+
 ## Demo
 
 ```mermaid
