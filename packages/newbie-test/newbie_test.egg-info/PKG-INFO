@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: newbie-test
 Version: 0.8.0
 Summary: Alias for newb — agentic testing for Python packages.
-Author-email: Yusuke Watanabe <ywata1989@gmail.com>
+Author-email: Yusuke Watanabe <ywatanabe@scitex.ai>
 License-Expression: AGPL-3.0-only
 Project-URL: Homepage, https://github.com/ywatanabe1989/newb
 Keywords: newb,newbie-test,agentic-test,skill-verify,documentation-testing,ai-agent,llm
