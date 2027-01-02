@@ -24,6 +24,7 @@ _SUBCOMMANDS = {
     "list-python-apis",
     "show-env-template",
     "gate",
+    "check-readme",
     "dev",
     "install-shell-completion",
     "print-shell-completion",

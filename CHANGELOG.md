@@ -6,6 +6,18 @@ that minor bumps may break.
 
 ## [Unreleased]
 
+## [0.28.0] - 2027-01-02
+
+### Added
+
+- `newb check-readme .` runs the first fenced Python or shell example in a
+  temporary project copy with a fresh home directory. It needs no account or
+  API key. The one-line result and exit status work in release CI. Failures
+  report the README line and name a missing file, module, or command when
+  the runtime reports it.
+  Changes detected in the original checkout also fail the check and list the
+  changed paths.
+
 ## [0.27.0] - 2026-12-31
 
 - The wheel includes HTML documentation and skill pages. Installed skills are discoverable through scitex-dev.

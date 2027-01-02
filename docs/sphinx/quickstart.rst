@@ -12,12 +12,52 @@ Install
    pip install newb[all]      # everything above
 
 ``claude-agent-sdk`` (Anthropic, MIT) is pulled in as a dependency.
-Set ``NEWB_ANTHROPIC_API_KEY`` (a real ``sk-ant-api*`` key) or pass the
-full ``~/.claude/.credentials.json`` content via
-``NEWB_CLAUDE_CODE_CREDENTIALS_JSON`` for the OAuth flat-rate path.
+
+Check the first README example
+------------------------------
+
+From your checkout, install the version of the package you want to test and
+its example dependencies in the same Python environment as newb. Then run
+this command locally or as a release CI step:
+
+.. code-block:: bash
+
+   newb check-readme .
+
+The command runs the first nonempty fenced Python or shell example in
+``README.md``. It skips standalone installation lines. Use a ``python`` or
+``bash`` fence for code and a ``console`` fence with ``$`` prompts for a
+terminal transcript. Keep installation in a separate block and include any
+relative-path inputs in your checkout.
+
+The example runs from a temporary copy of the checkout with a fresh home
+directory. Symlinks and dotenv files are skipped. The check needs no account
+or API key. The copy is no sandbox: run only READMEs you trust.
+The check compares paths and file sizes before and after the example and
+hashes every regular file, including untracked and ignored files. It skips
+``.git``, directories named ``.venv`` or ``venv``, directories containing
+``pyvenv.cfg``, and common cache directories (``.cache``, ``__pycache__``,
+``.pytest_cache``, ``.mypy_cache``, and ``.ruff_cache``). Detected changes
+cause a failure that lists the affected paths.
+
+A CI step passes on exit status 0 and fails on exit status 1. The command
+prints one line, for example:
+
+.. code-block:: text
+
+   demo: FAIL README.md:2: missing file data.csv
+
+The line number points to the failing README statement when available. The
+diagnostic names a missing file, module, or command when the runtime reports
+it. This command checks one example. Use a Markdown path for a different
+document, or use ``--timeout`` to change the default 30-second limit.
 
 Run a verdict
 -------------
+
+Set ``NEWB_ANTHROPIC_API_KEY`` or pass the full
+``~/.claude/.credentials.json`` content via
+``NEWB_CLAUDE_CODE_CREDENTIALS_JSON`` for the OAuth flat-rate path.
 
 .. code-block:: bash
 

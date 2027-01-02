@@ -33,13 +33,11 @@ from ._reorder import _reorder_argv, _SUBCOMMANDS  # noqa: F401
 def cli_entrypoint():
     """Console-script entry — preprocess argv (so ``newb <SOURCE>
     [options...]`` works), then hand off to Click."""
-    # Load NEWB_ENV_SRC early so all CLI flag resolution + downstream
-    # reads of NEWB_* vars see the unified shell-profile config.
-    # SciTeX standard env-loader pattern.
-    from .._env._loader import load_newb_env
-
-    load_newb_env()
     sys.argv[1:] = _reorder_argv(sys.argv[1:])
+    if sys.argv[1:2] != ["check-readme"]:
+        from .._env._loader import load_newb_env
+
+        load_newb_env()
     return main()
 
 
@@ -58,6 +56,7 @@ from ._dev import dev as _dev_group  # noqa: E402
 from ._env import env_template as _env_template_cmd  # noqa: E402
 from ._gate import gate as _gate_cmd  # noqa: E402
 from ._mcp import mcp as _mcp_group  # noqa: E402
+from ._readme_smoke import readme_smoke as _readme_smoke_cmd  # noqa: E402
 from ._skills import skills as _skills_group  # noqa: E402
 from ._templates import templates as _templates_group  # noqa: E402
 
@@ -66,6 +65,7 @@ main.add_command(_skills_group)
 main.add_command(_mcp_group)
 main.add_command(_env_template_cmd)
 main.add_command(_gate_cmd)
+main.add_command(_readme_smoke_cmd)
 main.add_command(_dev_group)
 main.add_command(_install_shell_completion_cmd)
 main.add_command(_print_shell_completion_cmd)
