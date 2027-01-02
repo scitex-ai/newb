@@ -69,7 +69,7 @@ quick_start
 post_install_check
 ```
 
-Tested with 0.27.0.
+Tested with 0.28.0.
 
 ## Check your README before release
 

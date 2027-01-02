@@ -6,6 +6,8 @@ that minor bumps may break.
 
 ## [Unreleased]
 
+## [0.28.0] - 2027-01-02
+
 ### Added
 
 - `newb check-readme .` runs the first fenced Python or shell example in a
